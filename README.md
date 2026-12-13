@@ -74,12 +74,20 @@ Building a new release
 The release process is not yet automated.
 
 1. Ensure `SPLibraryVersion` in `Simperium/SPEnvironment.m` has the version number of the new release you want to publish.
-1. Ensure the `version` in `Package.swift` has the same value.
-1. Run `make` to create the XCFramework ZIP archive for SwiftPM, notice the checksum value it prints in the output.
-1. Update the `checksum` in `Package.swift` with the checksum value from the step above.
+1. Set `version` in `Package.swift` to the release tag, including the `v` prefix (e.g. `v1.9.2` for `1.9.2`).
+1. Run `make` and copy the printed checksum into `Package.swift`.
+1. Check the signature **after extracting the ZIP**. Extra files in the archive can invalidate the signature even when the checksum matches.
+
+   ```sh
+   zip=.build/xcframeworks/Simperium.xcframework.zip
+   check_dir=$(mktemp -d) &&
+     unzip -q "$zip" -d "$check_dir" &&
+     codesign --verify --deep --strict --verbose=2 "$check_dir/Simperium.xcframework"
+   ```
+
 1. Validate the CocoaPods specs with `pod lib lint --allow-warnings`.
 1. Commit and push the changes, ideally via a PR title "Release x.y.z"
-1. Create a new GitHub Release, set it up to create a tag with the same name as the new version number, and add the ZIP at `.build/xcframework/Simperium.xcframework.zip` as an artifact.
+1. Create a GitHub release with the exact tag from `Package.swift`. Attach the same `.build/xcframeworks/Simperium.xcframework.zip` you verified. Running `make` again timestamps a new signature and changes the checksum.
 1. Publish the GitHub release. This will create the Git tag and make the new version available via Swift Package Manager.
 1. Publish a new CocoaPods version for iOS with `pod trunk push Simperium.podspec` and for macOS with `pod trunk push Simperium-OSX.podspec`.
 
